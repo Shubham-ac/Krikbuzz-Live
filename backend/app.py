@@ -1,4 +1,4 @@
-
+import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
@@ -20,7 +20,13 @@ app.config.from_object(Config)
 
 # CORS Configuration
 CORS(app, resources={
-    r"/api/*": {"origins": "http://localhost:5173"}
+    r"/api/*": {
+        "origins": [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            os.getenv("FRONTEND_URL", "")
+        ]
+    }
 })
 
 
@@ -37,7 +43,7 @@ def health():
 
 
 # WebSocket Endpoint
-@app.route("/ws", websocket=True)
+@app.route("/ws")
 def websocket_endpoint():
     return handle_websocket(request)
 
@@ -75,9 +81,9 @@ def database_health():
 
 
 # Application Entry Point
-if __name__ == "__main__":
-    start_ball_simulator()
+start_ball_simulator()
 
+if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5000,

@@ -1,6 +1,6 @@
-
 import json
 import threading
+import os
 
 from simple_websocket import Server
 from database.connection import get_db_connection
@@ -104,7 +104,8 @@ def handle_websocket(request):
 
     allowed_origins = [
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        os.getenv("FRONTEND_URL", "")
     ]
 
     if origin not in allowed_origins:
