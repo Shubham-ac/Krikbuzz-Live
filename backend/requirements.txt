@@ -1,0 +1,10 @@
+Flask
+Flask-Cors
+Flask-SocketIO
+simple-websocket
+mysql-connector-python
+python-dotenv
+PyJWT
+groq
+pytest
+websocket-client
