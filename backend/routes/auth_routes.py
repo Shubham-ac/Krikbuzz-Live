@@ -138,7 +138,8 @@ def login():
             }
         }), 200
 
-    except Exception:
+    except Exception as error:
+        print("LOGIN ERROR:", repr(error))
         return jsonify({"error": "Login failed"}), 500
 
     finally:
