@@ -1,4 +1,5 @@
 import os
+from flask_sock import Sock
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
@@ -16,6 +17,7 @@ from services.websocket_service import handle_websocket
 # Flask Application Initialization
 app = Flask(__name__)
 app.config.from_object(Config)
+sock = Sock(app)
 
 
 # CORS Configuration
@@ -43,9 +45,9 @@ def health():
 
 
 # WebSocket Endpoint
-@app.route("/ws")
-def websocket_endpoint():
-    return handle_websocket(request)
+@sock.route("/ws")
+def websocket_endpoint(ws):
+    return handle_websocket(ws, request)
 
 
 # Database Health Check API

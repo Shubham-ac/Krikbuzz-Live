@@ -2,7 +2,6 @@ import json
 import threading
 import os
 
-from simple_websocket import Server
 from database.connection import get_db_connection
 
 
@@ -99,7 +98,7 @@ def broadcast_chat(match_id, chat_message):
                 match_clients.pop(ws, None)
 
 
-def handle_websocket(request):
+def handle_websocket(ws, request):
     origin = request.headers.get("Origin")
 
     allowed_origins = [
@@ -110,15 +109,7 @@ def handle_websocket(request):
 
     if origin not in allowed_origins:
         print("WebSocket Origin rejected:", origin)
-        return ""
-
-    environ = request.environ.copy()
-    environ.pop("HTTP_ORIGIN", None)
-
-    ws = Server.accept(environ)
-
-    if ws is None:
-        return ""
+        return
 
     match_id = request.args.get("matchId", "demo")
 
@@ -130,7 +121,6 @@ def handle_websocket(request):
 
         with clients_lock:
             missed_balls = get_balls_since(match_id, since)
-
             last_seq = since
 
             for ball in missed_balls:
@@ -152,7 +142,3 @@ def handle_websocket(request):
     finally:
         with clients_lock:
             clients.get(match_id, {}).pop(ws, None)
-
-        ws.close()
-
-    return ""

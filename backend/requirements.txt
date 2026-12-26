@@ -9,3 +9,4 @@ groq
 pytest
 websocket-client
 gunicorn
+Flask-Sock
