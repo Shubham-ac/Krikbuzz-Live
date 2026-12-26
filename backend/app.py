@@ -17,6 +17,13 @@ from services.websocket_service import handle_websocket
 # Flask Application Initialization
 app = Flask(__name__)
 app.config.from_object(Config)
+app.config["SOCK_SERVER_OPTIONS"] = {
+    "cors_allowed_origins": [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        os.getenv("FRONTEND_URL", "")
+    ]
+}
 sock = Sock(app)
 
 
