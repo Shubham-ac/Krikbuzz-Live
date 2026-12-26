@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 
-const API_URL = 'http://127.0.0.1:5000/api'
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api'
 
 function App() {
   // States
@@ -280,7 +280,7 @@ function App() {
     if (!user || lastSeq === 0) return
 
     const ws = new WebSocket(
-      `ws://127.0.0.1:5000/ws?matchId=demo&since=${lastSeq}`
+      `${import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:5000/ws'}?matchId=demo&since=${lastSeq}`
     )
 
     ws.onmessage = (event) => {
