@@ -1,4 +1,4 @@
-import queue
+﻿import queue
 import random
 import threading
 import time
@@ -214,15 +214,16 @@ def simulate_one_ball():
 
 
 def _simulator_loop():
-    while True:
-        start_time = time.time()
+    interval = 3
 
+    while True:
+        start_time = time.monotonic()
         simulate_one_ball()
 
+        elapsed = time.monotonic() - start_time
         print("Time:", time.strftime("%H:%M:%S"))
 
-        time.sleep(3)
-
+        time.sleep(max(0, interval - elapsed))
 
 def start_ball_simulator():
     global _simulator_started
