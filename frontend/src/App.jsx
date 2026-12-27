@@ -93,6 +93,7 @@ function App() {
     if (!token || !user) return
 
     let cancelled = false
+    let heartbeatTimer = null
 
     async function loadInitialData() {
       try {
@@ -372,70 +373,114 @@ function App() {
   useEffect(() => {
     if (!user || !scoreLoaded || lastSeqRef.current === 0) return
 
-    const ws = new WebSocket(
-      `${import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:5000/ws'}?matchId=demo&since=${lastSeqRef.current}`
-    )
+    let ws = null
+    let reconnectTimer = null
+    let cancelled = false
 
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data)
+    const connect = () => {
+      if (cancelled) return
 
-      if (data.type === 'ball') {
-        if (
-          data.wickets > 0 &&
-          'Notification' in window &&
-          Notification.permission === 'granted'
-        ) {
-          new Notification('🏏 WICKET! - Krikbuzz Live', {
-            body: 'A wicket has fallen in the live match!'
-          })
+      ws = new WebSocket(
+        `${import.meta.env.VITE_WS_URL || 'ws://127.0.0.1:5000/ws'}?matchId=demo&since=${lastSeqRef.current}`
+      )
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data)
+
+        if (data.type === 'ping') {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'pong' }))
+          }
+          return
         }
 
-        setScore((prev) => {
-          if (!prev || data.innings !== prev.innings) return prev
+        if (data.type === 'ball') {
+          const seq = Number(data.seq)
 
-          const legalBalls = prev.legal_balls + (data.is_legal ? 1 : 0)
-          const runs = prev.runs + data.runs
-          const wickets = prev.wickets + data.wickets
-
-          return {
-            ...prev,
-            runs,
-            wickets,
-            legal_balls: legalBalls,
-            overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`,
-            run_rate: legalBalls > 0
-              ? Number((runs * 6 / legalBalls).toFixed(2))
-              : 0
-          }
-        })
-
-        lastSeqRef.current = data.seq
-        setLastSeq(data.seq)
-      }
-
-      if (data.type === 'chat') {
-        setChatMessages(prev => {
-          const newMessage = data.data
+          if (seq <= lastSeqRef.current) return
 
           if (
-            prev.some(
-              message => String(message.id) === String(newMessage.id)
-            )
+            data.wickets > 0 &&
+            'Notification' in window &&
+            Notification.permission === 'granted'
           ) {
-            return prev
+            new Notification('WICKET! - Krikbuzz Live', {
+              body: 'A wicket has fallen in the live match!'
+            })
           }
 
-          return [...prev, newMessage]
-        })
+          setScore((prev) => {
+            if (!prev || data.innings !== prev.innings) return prev
+
+            const legalBalls = prev.legal_balls + (data.is_legal ? 1 : 0)
+            const runs = prev.runs + data.runs
+            const wickets = prev.wickets + data.wickets
+
+            return {
+              ...prev,
+              runs,
+              wickets,
+              legal_balls: legalBalls,
+              overs: `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`,
+              run_rate: legalBalls > 0
+                ? Number((runs * 6 / legalBalls).toFixed(2))
+                : 0
+            }
+          })
+
+          lastSeqRef.current = seq
+          setLastSeq(seq)
+        }
+
+        if (data.type === 'chat') {
+          setChatMessages(prev => {
+            const newMessage = data.data
+
+            if (
+              prev.some(
+                message => String(message.id) === String(newMessage.id)
+              )
+            ) {
+              return prev
+            }
+
+            return [...prev, newMessage]
+          })
+        }
+      }
+
+      ws.onopen = () => {
+        console.log('WebSocket connected')
+
+        heartbeatTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping' }))
+          }
+        }, 15000)
+      }
+
+      ws.onerror = (event) => {
+        console.error('WebSocket Error:', event)
+      }
+
+      ws.onclose = () => {
+        clearInterval(heartbeatTimer)
+
+
+        if (!cancelled) {
+          console.log('WebSocket closed. Reconnecting in 3 seconds...')
+          reconnectTimer = setTimeout(connect, 3000)
+        }
       }
     }
 
-    ws.onerror = (event) => {
-      console.error('WebSocket Error:', event)
-    }
+    connect()
 
     return () => {
-      ws.close()
+      cancelled = true
+      clearTimeout(reconnectTimer)
+      clearInterval(heartbeatTimer)
+      if (ws) ws.close()
     }
   }, [user, scoreLoaded])
 
