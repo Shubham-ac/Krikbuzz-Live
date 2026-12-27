@@ -93,7 +93,6 @@ function App() {
     if (!token || !user) return
 
     let cancelled = false
-    let heartbeatTimer = null
 
     async function loadInitialData() {
       try {
@@ -376,6 +375,7 @@ function App() {
     let ws = null
     let reconnectTimer = null
     let cancelled = false
+    let heartbeatTimer = null
 
     const connect = () => {
       if (cancelled) return
