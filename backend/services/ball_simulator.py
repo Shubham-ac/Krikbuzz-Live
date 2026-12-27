@@ -1,4 +1,5 @@
-﻿import queue
+﻿
+import queue
 import random
 import threading
 import time
@@ -49,13 +50,25 @@ def generate_and_save_commentary(ball):
         )
 
     except Exception as error:
-        connection.rollback()
         print("Commentary Save Error:", error)
+
+        try:
+            connection.rollback()
+        except Exception as rollback_error:
+            print("Commentary Rollback Error:", rollback_error)
 
     finally:
         if cursor:
-            cursor.close()
-        connection.close()
+            try:
+                cursor.close()
+            except Exception as close_error:
+                print("Commentary Cursor Close Error:", close_error)
+
+        try:
+            connection.close()
+        except Exception as close_error:
+            print("Commentary Connection Close Error:", close_error)
+
 
 def commentary_worker():
     while True:
@@ -63,10 +76,13 @@ def commentary_worker():
 
         try:
             generate_and_save_commentary(ball)
+
         except Exception as error:
             print("Commentary Worker Error:", error)
+
         finally:
             commentary_queue.task_done()
+
 
 def simulate_one_ball():
     connection = get_db_connection()
@@ -204,13 +220,24 @@ def simulate_one_ball():
         )
 
     except Exception as error:
-        connection.rollback()
         print("Ball Simulator Error:", error)
+
+        try:
+            connection.rollback()
+        except Exception as rollback_error:
+            print("Rollback Error:", rollback_error)
 
     finally:
         if cursor:
-            cursor.close()
-        connection.close()
+            try:
+                cursor.close()
+            except Exception as close_error:
+                print("Simulator Cursor Close Error:", close_error)
+
+        try:
+            connection.close()
+        except Exception as close_error:
+            print("Simulator Connection Close Error:", close_error)
 
 
 def _simulator_loop():
@@ -218,25 +245,32 @@ def _simulator_loop():
 
     while True:
         start_time = time.monotonic()
-        simulate_one_ball()
+
+        try:
+            simulate_one_ball()
+
+        except Exception as error:
+            print("Simulator Loop Error:", error)
 
         elapsed = time.monotonic() - start_time
+
         print("Time:", time.strftime("%H:%M:%S"))
 
         time.sleep(max(0, interval - elapsed))
 
+
 def start_ball_simulator():
     global _simulator_started
-    
-    threading.Thread(
-        target=commentary_worker,
-        daemon=True,
-        name="krikbuzz-commentary-worker"
-    ).start()
 
     with _simulator_lock:
         if _simulator_started:
             return
+
+        threading.Thread(
+            target=commentary_worker,
+            daemon=True,
+            name="krikbuzz-commentary-worker"
+        ).start()
 
         thread = threading.Thread(
             target=_simulator_loop,
